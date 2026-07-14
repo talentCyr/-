@@ -1,0 +1,74 @@
+package com.example.epp.modules.auxiliary.controller;
+
+import com.example.epp.common.result.PageResult;
+import com.example.epp.common.result.Result;
+import com.example.epp.modules.auxiliary.entity.BizWrongQuestion;
+import com.example.epp.modules.auxiliary.entity.BizStudyStatistics;
+import com.example.epp.modules.auxiliary.service.AuxiliaryService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.*;
+
+@RestController
+@RequestMapping("/auxiliary")
+public class AuxiliaryController {
+
+    @Autowired
+    private AuxiliaryService auxiliaryService;
+
+    @GetMapping("/statistics")
+    public Result<Map<String, Object>> getStatistics(
+            @RequestParam(required = false) String timeRange,
+            @AuthenticationPrincipal Long userId) {
+        Map<String, Object> stats = auxiliaryService.getStatistics(userId, timeRange);
+        return Result.success(stats);
+    }
+
+    @GetMapping("/daily-data")
+    public Result<PageResult<BizStudyStatistics>> getDailyData(
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "10") Integer size,
+            @AuthenticationPrincipal Long userId) {
+        PageResult<BizStudyStatistics> result = auxiliaryService.getDailyData(userId, page, size);
+        return Result.success(result);
+    }
+
+    @GetMapping("/wrong-questions")
+    public Result<PageResult<BizWrongQuestion>> getWrongQuestions(
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "10") Integer size,
+            @AuthenticationPrincipal Long userId) {
+        PageResult<BizWrongQuestion> result = auxiliaryService.getWrongQuestions(userId, page, size);
+        return Result.success(result);
+    }
+
+    @PostMapping("/wrong-questions")
+    public Result<Void> addWrongQuestion(@RequestBody BizWrongQuestion question, @AuthenticationPrincipal Long userId) {
+        Long finalUserId = userId != null ? userId : 1L;
+        question.setUserId(finalUserId);
+        auxiliaryService.addWrongQuestion(question);
+        return Result.success();
+    }
+
+    // ✅ 关键修复：使用 Map 接收 JSON 对象
+    @PutMapping("/wrong-questions/{id}/mastery")
+    public Result<Void> updateMastery(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        String level = body.get("level");
+        auxiliaryService.updateMastery(id, level);
+        return Result.success();
+    }
+
+    @GetMapping("/review-schedule")
+    public Result<List<Map<String, Object>>> getReviewSchedule(@AuthenticationPrincipal Long userId) {
+        List<Map<String, Object>> schedule = auxiliaryService.getReviewSchedule(userId);
+        return Result.success(schedule);
+    }
+
+    @PostMapping("/review-schedule/{id}/complete")
+    public Result<Void> completeReview(@PathVariable Long id) {
+        auxiliaryService.completeReview(id);
+        return Result.success();
+    }
+}
